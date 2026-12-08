@@ -4,10 +4,9 @@
 """Drive the live app in headless Chrome with a fake microphone fed from a wav (mono, 48 kHz): profile page renders,
 record sentence A4 through the real MediaRecorder path, wait for the take, open My results. Screenshots go to <outdir>.
 
-Usage: CID=bd52d82806998e14f833c22f339c95d4.access CSEC=<1Password va76bc3sd3v6vuwqxvh2ehotoe> \
-  uv run scripts/ui_check.py speech-48k.wav /tmp/shots
-The service-token headers are sent to every origin, so Google Fonts and the Cloudflare beacon fail CORS in this run;
-that is the harness, not the app.
+Usage: EVALS_COOKIE='evals_session=...' uv run scripts/ui_check.py speech-48k.wav /tmp/shots
+EVALS_COOKIE is a session cookie for an allowlisted address: sign in once (README, "Testing sign-in") and copy the
+Set-Cookie value. Without a session the script only screenshots the sign-in page.
 """
 import os, sys, time
 from playwright.sync_api import sync_playwright
@@ -15,8 +14,12 @@ wav, out = sys.argv[1], sys.argv[2]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=[
         "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-audio-capture={wav}%noloop"])
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, extra_http_headers={
-        "CF-Access-Client-Id": os.environ["CID"], "CF-Access-Client-Secret": os.environ["CSEC"]})
+    ctx = b.new_context(viewport={"width": 390, "height": 844})
+    signin = ctx.new_page(); signin.goto("https://evals.hebrish.app/"); signin.wait_for_selector("#sf")
+    signin.fill("#email", "not-on-the-list@example.com"); signin.click("#sfbtn"); signin.wait_for_selector("#sfmsg .err")
+    print("not approved:", signin.inner_text("#sfmsg")); signin.screenshot(path=f"{out}/0-signin.png", full_page=True); signin.close()
+    name, _, value = os.environ["EVALS_COOKIE"].partition("=")
+    ctx.add_cookies([{"name": name, "value": value, "domain": "evals.hebrish.app", "path": "/", "secure": True, "httpOnly": True}])
     ctx.grant_permissions(["microphone"])
     pg = ctx.new_page()
     logs = []

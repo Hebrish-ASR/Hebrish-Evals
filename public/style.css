@@ -2,6 +2,7 @@
 :root{--bg:#fbf8f2;--surface:#fff;--band:#f1ece1;--ink:#1d2422;--muted:#5b6662;--line:#e2dccf;--accent:#0f6b5c;--accent-ink:#fff;--accent-soft:#d8efe7;--warn-soft:#fbe3d9;--warn-ink:#9a3412;--rec:#c2410c}
 @media (prefers-color-scheme:dark){:root{--bg:#111615;--surface:#18201e;--band:#151c1a;--ink:#e8ece9;--muted:#9aa7a2;--line:#2a3532;--accent:#3fbf9f;--accent-ink:#0c1412;--accent-soft:#163a31;--warn-soft:#3a2018;--warn-ink:#f4a582;--rec:#f97316}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 a{color:var(--accent)}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line)}

@@ -4,22 +4,24 @@
 sentences aloud on their phone. Every take is transcribed by **Hebrish** (api.hebrish.app) and by **stock Whisper**,
 and both transcripts are scored against the sentence. Built 2026-12-08 (plan approved by Daniel the same day).
 
-The code is public. The tester allowlist (Cloudflare Access), profiles, results and audio are private and live in
-Cloudflare (Access + R2 bucket `hebrish-evals`), never in this repo.
+The code is public. The tester allowlist, profiles, results and audio are private and live in the R2 bucket
+`hebrish-evals`, never in this repo.
 
 ## Layout
 
 | Path | What |
 |---|---|
 | `public/` | Static front end, no build step: `index.html`, `app.js` (hash routes `#profile`, `#test/<id>`, `#results`), `style.css` (hebrish.app palette, IBM Plex Sans) |
-| `api/me.js` | `GET` who am I (Access email, admin flag, profile) / `PUT` save profile |
+| `api/auth/start.js`, `verify.js`, `logout.js` | Sign-in: email a 6-digit code to an approved address, check it and set the session cookie, sign out |
+| `api/me.js` | `GET` who am I (email, admin flag, profile) / `PUT` save profile |
 | `api/sentences.js` | `GET` the 20 sentences |
 | `api/take.js` | `POST ?sentence=<id>` with raw audio body: store to R2, transcribe with both models in parallel, score, save, return the result |
 | `api/results.js` | `GET` the caller's own results |
 | `api/export.js` | `GET` all results from all testers as JSON; only emails/ids in `EVALS_ADMINS` (403 otherwise) |
-| `api/_lib/` | `auth.js` (Access JWT check), `r2.js` (S3 API via aws4fetch), `models.js`, `score.js`, `profile.js`, `sentences.js` |
+| `api/_lib/` | `auth.js` (codes, session cookie, allowlist, `requireUser()`), `r2.js` (S3 API via aws4fetch), `models.js`, `score.js`, `profile.js`, `sentences.js` |
 | `data/sentences.json` | 20 sentences, 4 sections (A drugs and doses, B tests and procedures, C documents, D clinics and staff), each with its target terms (`kind`: `brand` = `#b[..]`, `hebrew` = romanized Hebrew `#bh[..]`) |
 | `scripts/extract_sentences.py` | Rebuilds `data/sentences.json` from `Hebrish-Private-Plugin/.work/medical-test.typ` (private) |
+| `scripts/testers.py` | Add/remove/list testers (the allowlist) |
 | `scripts/deploy_api.py` | Deploys git HEAD through the Vercel API (stopgap, see Deploys) |
 | `scripts/ui_check.py` | Headless Chrome check of the live UI with a fake microphone (see Verification) |
 | `test/score.test.mjs` | Scoring tests, plain `node test/score.test.mjs` (no dependencies) |
@@ -29,30 +31,44 @@ Cloudflare (Access + R2 bucket `hebrish-evals`), never in this repo.
 | Thing | ID / value |
 |---|---|
 | Vercel project | `hebrish-evals`, `prj_Jty8puuO60j5nUcPKkA3Jvf2rqPA`, team `team_HsIPpE8e9iBPBLdNxE9JVW46`, region `fra1`, Node 22 |
-| Domain | `evals.hebrish.app`: Cloudflare zone `hebrish.app` (`5d321d6927843ff13a7b1659319b6fb7`), DNS record `2a3d6a4346851f1fc837affbf9d92bc3` = A `76.76.21.21`, proxied (same as dash.hebrish.app) |
-| Access team | `https://residencejlm.cloudflareaccess.com` (Cloudflare account `81ee9810726226b99b56e4d84ffac020`) |
-| Access app (testers) | `d08400bb-7814-48d1-aed3-c7d1d39cb693` "Hebrish Evals (testers)", domain `evals.hebrish.app`, AUD `ef1fdc9ecc14ee298dcce19a4adbdd9488181dc1ecddfb2d5e2e82b36a8b29c9`, login = **email one-time PIN only** (IdP `896a1246-b893-4bbb-9d55-a0a031397da4`), session 720h |
-| Policy: testers | `2899d05d-6955-4039-9301-6a38c3f81579` "Testers (email allowlist)", allow, one `email` rule per tester. Initially only Daniel's own address (the allowlist is private: read it from the policy) |
-| Policy: e2e service token | `140b17c9-b81a-4b9a-a5f7-c971bfb99f0a` "E2E service token", `non_identity`, service token `47670e12-6cd5-4149-85f9-86af89e7a5e8` (client id `bd52d82806998e14f833c22f339c95d4.access`, expires 2027-12-08). Secret in 1Password `va76bc3sd3v6vuwqxvh2ehotoe` (vault "API Keys & Programmatic") |
-| Access app (ACME bypass) | `7dce86d0-38b3-4d73-81c3-dfaa14329a15`, `evals.hebrish.app/.well-known/acme-challenge`, policy `a5a6b4fa-59e3-4c2a-ac11-18ea405ef75c` bypass everyone. **Permanent**: without it Vercel cannot renew the certificate |
-| R2 bucket | `hebrish-evals` (WEUR), private, no public domain |
+| Domain | `evals.hebrish.app`: Cloudflare zone `hebrish.app` (`5d321d6927843ff13a7b1659319b6fb7`), DNS record `2a3d6a4346851f1fc837affbf9d92bc3` = A `76.76.21.21`, proxied (same as dash.hebrish.app). No Cloudflare Access app any more |
+| R2 bucket | `hebrish-evals` (WEUR, account `81ee9810726226b99b56e4d84ffac020`), private, no public domain |
+| R2 key (app) | bucket-scoped: Cloudflare user token `278f4aba02114add29aee12958dd35fa` "R2 hebrish-evals (Vercel evals.hebrish.app)", Bucket Item Read + Write on `hebrish-evals` only (listing other buckets is denied). 1Password `jfoktd7husfo7v32n6sl45i354` (vault "API Keys & Programmatic"): Access Key ID, Secret Access Key, token value |
+| Session secret | 1Password `wdezsng4ihyixwujgbkqqwchmu` "Hebrish Evals SESSION_SECRET". Rotating it signs everyone out |
+| Sign-in mail | Resend account of hebrish.app (send-only key; 1Password `xducvireme4o4lu26b77lbyyzu`, vault "Daniel - Personal", field `API Key`; same key as gateway `resend-hebrish`), from `Hebrish Evals <info@hebrish.app>` |
 
-**Every API route calls `requireAccess()` first**, because `*.vercel.app` URLs bypass Cloudflare Access. It verifies the
-`Cf-Access-Jwt-Assertion` JWT against the team's JWKS and `CF_ACCESS_AUD`, and fails closed (no config, no token or a bad
-token = 401/500). The tester's identity is the JWT `email`; a service token has no email, so its identity is its client
-id (`common_name`). Vercel's own deployment protection (`ssoProtection: all_except_custom_domains`) additionally guards
-`*.vercel.app`.
+## Sign-in (since 2026-12-08)
+
+Cloudflare Access was in front for the first few hours of 2026-12-08; Daniel asked for app-level sign-in instead. Options
+were Clerk (the hebrish.app instance used by train/admin/label.hebrish.app) or an emailed code. **Chosen: our own emailed
+one-time code** (Resend from info@hebrish.app + HMAC-signed cookie), because the Clerk instance's sign-up mode is
+`restricted` (every tester would also need a Clerk user created in a shared production instance), and Clerk's own
+screens would answer an unknown address with "couldn't find your account" instead of our approved-list message. The
+emailed code needs no third-party account, keeps the allowlist entirely in the app, and the not-approved message is ours.
+
+- `POST /api/auth/start {email}`: address not on the allowlist -> 403 with exactly "You must be on the approved list to
+  use this interface. To ask for access, email feedback@hebrish.app." (the sign-in page shows the same line up front;
+  nothing else is revealed, no email is sent). On the list -> a 6-digit code (crypto `randomInt`) is emailed; only its
+  HMAC is stored, at `auth/codes/<hmac(email)>.json` in R2. Rate limits: one code per minute and 5 per hour per address.
+- `POST /api/auth/verify {email, code}`: code valid 10 minutes, 5 wrong tries per code, single use. Success sets cookie
+  `evals_session` = base64url `{"e": email, "exp": ms}` + `.` + HMAC-SHA256(SESSION_SECRET, `session|<body>`);
+  `HttpOnly; Secure; SameSite=Lax`, 30 days.
+- **Every API route calls `requireUser()` first** (also needed because `*.vercel.app` serves the same functions): no or
+  bad cookie -> 401, expired -> 401, email no longer on the allowlist -> 403 (so removing a tester takes effect within
+  the 30 s allowlist cache, even mid-session). `/api/export` additionally requires `EVALS_ADMINS` (Daniel only) -> 403.
+- Allowlist: R2 object `config/allowlist.json` `{"emails": [...], "updated_at": ...}`.
 
 ### Vercel env vars (production + preview)
 
 | Name | Value / source |
 |---|---|
-| `CF_ACCESS_TEAM_DOMAIN` | `https://residencejlm.cloudflareaccess.com` |
-| `CF_ACCESS_AUD` | AUD of the testers app (above) |
-| `EVALS_ADMINS` | comma list allowed to call `/api/export`: Daniel's email plus `bd52d82806998e14f833c22f339c95d4.access` (the e2e service token); read the value in Vercel |
+| `SESSION_SECRET` | 1Password `wdezsng4ihyixwujgbkqqwchmu` (64 chars) |
+| `RESEND_API_KEY` | hebrish.app Resend send-only key (above) |
+| `MAIL_FROM` | `Hebrish Evals <info@hebrish.app>` |
+| `EVALS_ADMINS` | Daniel's email only (read the value in Vercel); allowed to call `/api/export` |
 | `R2_ACCOUNT_ID` | `81ee9810726226b99b56e4d84ffac020` |
 | `R2_BUCKET` | `hebrish-evals` |
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | **Currently the account-wide R2 admin key** (Infisical `R2_ADMIN_ACCESS_KEY_ID` / `R2_ADMIN_SECRET_ACCESS_KEY`). A bucket-scoped key was preferred but could not be minted on 2026-12-08 (see "Open items") |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | bucket-scoped key, 1Password `jfoktd7husfo7v32n6sl45i354` (since 2026-12-08 ~11:40 UTC; before that the account-wide `R2_ADMIN_*` key) |
 | `HEBRISH_API_KEY` | 1Password `drceazqs7tpezkxzhp42dhryuy` ("Hebrish API (api.hebrish.app)"), not in Infisical |
 | `WHISPER_PROVIDER` | `fal` (see Models) |
 | `FAL_KEY` | Infisical `FAL_KEY` |
@@ -61,25 +77,15 @@ id (`common_name`). Vercel's own deployment protection (`ssoProtection: all_exce
 
 ## Adding a tester
 
-Testers are an explicit email allowlist on Access policy `2899d05d-6955-4039-9301-6a38c3f81579` of app
-`d08400bb-7814-48d1-aed3-c7d1d39cb693`. Add an `email` rule (a PUT replaces the whole `include` list, so send all
-existing emails plus the new one):
+One command (from this repo; `with-secrets` supplies the 1Password service account the script reads the R2 key with):
 
 ```bash
-# list current rules
-curl -s -H "Authorization: Bearer $CF_TOKEN" \
-  https://api.cloudflare.com/client/v4/accounts/81ee9810726226b99b56e4d84ffac020/access/apps/d08400bb-7814-48d1-aed3-c7d1d39cb693/policies/2899d05d-6955-4039-9301-6a38c3f81579
-# replace with the full list
-curl -s -X PUT -H "Authorization: Bearer $CF_TOKEN" -H "content-type: application/json" \
-  https://api.cloudflare.com/client/v4/accounts/81ee9810726226b99b56e4d84ffac020/access/apps/d08400bb-7814-48d1-aed3-c7d1d39cb693/policies/2899d05d-6955-4039-9301-6a38c3f81579 \
-  -d '{"name":"Testers (email allowlist)","decision":"allow","precedence":1,
-       "include":[{"email":{"email":"<every existing email>"}},{"email":{"email":"new.tester@example.com"}}]}'
+with-secrets uv run scripts/testers.py add new.tester@example.com
 ```
 
-`CF_TOKEN` = 1Password `yt2fksqe5r2wjnqn5fkw6aigzm` ("Cloudflare Admin Token (agents)", field `credential`). The same is
-possible with the gateway tool `cloudflare__access_policy_update` (`app_id`, `policy_id`, same body). Then send the tester
-the link https://evals.hebrish.app: they type their email, get a PIN by email, and land on the profile form. Removing a
-tester = PUT without their email (their results stay in R2).
+`remove <email>` and `list` work the same way. No email is sent by this: tell the tester to open
+https://evals.hebrish.app, enter that address and type the 6-digit code they receive from info@hebrish.app.
+Removing a tester locks them out within 30 s; their results stay in R2.
 
 ## Tester flow
 
@@ -161,54 +167,41 @@ To switch to deploy-on-push: install https://github.com/apps/vercel on the Hebri
 `POST https://api.vercel.com/v9/projects/prj_Jty8puuO60j5nUcPKkA3Jvf2rqPA/link?teamId=team_HsIPpE8e9iBPBLdNxE9JVW46`
 with `{"type":"github","repo":"Hebrish-ASR/Hebrish-Evals","productionBranch":"main"}`, and delete `scripts/deploy_api.py`.
 
-## End-to-end check with the service token
+## Verification, 2026-12-08
 
-```bash
-ID=bd52d82806998e14f833c22f339c95d4.access
-SECRET=$(op item get va76bc3sd3v6vuwqxvh2ehotoe --vault "API Keys & Programmatic" --fields credential --reveal)
-H=(-H "CF-Access-Client-Id: $ID" -H "CF-Access-Client-Secret: $SECRET")
-curl -s "${H[@]}" -X PUT https://evals.hebrish.app/api/me -H 'content-type: application/json' \
-  -d '{"name":"E2E bot","device":"linux","mic":"internal"}'
-curl -s "${H[@]}" -X POST 'https://evals.hebrish.app/api/take?sentence=A4' -H 'content-type: audio/webm' --data-binary @a4.webm
-curl -s "${H[@]}" https://evals.hebrish.app/api/export | head -c 500
-```
+First version (Cloudflare Access, deployment `dpl_34juwC46WBjYHmqkRdAg6mE8tHaR`): Access login redirect, JWT check on
+`*.vercel.app`, and end-to-end takes all confirmed; superseded the same day.
 
-The service token's takes are real results under its own `tid`; filter them out of analysis by
-`email == "bd52d82806998e14f833c22f339c95d4.access"`.
+Current version (emailed code, deployment `dpl_CVTG5VZHqSRgsvP4KSxJUtzUZZbX` and later), confirmed against
+https://evals.hebrish.app:
 
-## Verification, 2026-12-08 (deployment `dpl_34juwC46WBjYHmqkRdAg6mE8tHaR`, commit d8c853b)
-
-Confirmed against the live service:
-
-- `GET https://evals.hebrish.app/` and `/api/export` without credentials: **302** to
-  `https://residencejlm.cloudflareaccess.com/cdn-cgi/access/login/evals.hebrish.app?...`.
-- `GET https://hebrish-evals.vercel.app/api/me` (Access bypassed): **401** `{"error":"unauthenticated"}` from
-  `requireAccess()`; with a forged `cf-access-jwt-assertion`: **401** `invalid_access_token`. Per-deployment URLs
-  (`hebrish-evals-<hash>-danielrosehil.vercel.app`) answer "Protected by Vercel Authentication".
-- `/.well-known/acme-challenge/x`: 404 from Vercel (not an Access redirect), so certificate renewal can reach Vercel.
-- Service-token e2e: profile save, take `A4` as webm/opus (TTS clip of the sentence, Gemini TTS voice Charon) ->
-  Hebrish `Take Nurofen for 400 mg with food, and Dexamol if the fever goes above 38.5.` (Sabich v6.2, WER 7.1%, terms
-  2/2, ~2 s); Whisper large-v3 (fal) `Take Neurofin 400 mg with food and Dexamol ...` (WER 7.1%, terms 1/2, ~1.4 s).
-  Fragmented MP4/AAC (what iOS Safari's MediaRecorder produces) also transcribed by both. Consent on -> audio under
-  `consented/`; consent off again -> next take under `audio/`, `credit_as` cleared, `consent_log` has 3 entries.
-  `/api/results`, `/api/export` (admin) and unknown sentence (400) behave as documented.
-- Real browser path: headless Chrome with a fake microphone (`scripts/ui_check.py`) recorded A4 through MediaRecorder,
-  got 200 from `/api/take` and rendered both transcripts with hit/miss chips; My results rendered per section.
+- No cookie: `/api/me`, `/api/sentences`, `/api/results`, `/api/export`, `POST /api/take` -> 401
+  `{"error":"unauthenticated"}`; same on `https://hebrish-evals.vercel.app/api/export`. Forged cookie -> 401.
+- A correctly signed session for an address not on the allowlist -> 403 `not_approved` with the approved-list message;
+  `POST /api/auth/start` for such an address -> the same 403 message (and the sign-in page shows it, headless Chrome).
+- Full sign-in for an allowlisted address (Resend's test sink `delivered@resend.dev`, added and then removed):
+  `/api/auth/start` -> 200 and Resend accepted the email; a second request at once -> 429 `too_soon`; 5 wrong codes ->
+  400, the 6th -> 429 `too_many`. With a fresh code (recovered from its stored HMAC with SESSION_SECRET, since the sink
+  inbox can't be read) `/api/auth/verify` -> 200 + `Set-Cookie: evals_session=...; HttpOnly; Secure; SameSite=Lax;
+  Max-Age=2592000`; reusing the code -> 400. The cookie then worked on `/api/me`; `/api/export` -> 403 (not admin).
+- End-to-end take with that session (A4, webm/opus): audio at `audio/44d56cbf87c619a0/A4/...webm` written with the
+  bucket-scoped key; Hebrish (Sabich v6.2) WER 7.1%, terms 2/2; Whisper large-v3 (fal) WER 7.1%, terms 1/2. Also through
+  the real MediaRecorder path in headless Chrome with a fake microphone (`scripts/ui_check.py`).
+- After `testers.py remove`, the same cookie -> 403 `not_approved` within 30 s.
 - R2 lifecycle rule read back from both APIs (see Storage).
 
-Not verified: recording on a real iPhone (Safari) or Android phone; a human Access login with an email PIN; R2
-actually deleting a 7-day-old object (first test objects under `audio/` were written 2026-12-08 ~11:28 UTC and should be
-gone by about 2026-12-16).
+Testing sign-in yourself without a real inbox: add `delivered@resend.dev`, request a code, recover it from the HMAC in
+`auth/codes/` (needs SESSION_SECRET), verify, then remove the address again.
+
+Not verified: a real tester receiving the code email in their inbox (Resend accepted the send; deliverability to e.g.
+Gmail not observed); recording on a real iPhone (Safari) or Android phone; R2 actually deleting a 7-day-old object
+(first test objects under `audio/` were written 2026-12-08 ~11:28 UTC and should be gone by about 2026-12-16).
 
 ## Open items
 
-- Bucket-scoped R2 key: on 2026-12-08 every route to mint one failed: account-token creation (`POST /accounts/<acct>/tokens`)
-  returned 9109 Unauthorized with the agents admin token, the gateway `cloudflare-mcp` tokens (`CLOUDFLARE_API_TOKEN`,
-  `R2_API_TOKEN`) and "Cloudflare API Token Mgmt"; user-token creation with the latter returned 12144 "no more than 50
-  tokens". Freeing a user-token slot (or granting "Account API Tokens Write") allows minting one with permission groups
-  `2efd5506f9c8494dacb1fa10a3e7d5b6` + `6a018a9f2fc74eb6b293b0c548f38b39` on
-  `com.cloudflare.edge.r2.bucket.81ee9810726226b99b56e4d84ffac020_default_hebrish-evals` (S3 key id = token id,
-  secret = sha256(token value)); then replace the two `R2_*_KEY*` env vars.
 - OpenAI credit, if Whisper should be `whisper-1` as planned.
 - Recording on a real iPhone (Safari, `audio/mp4`) and a real Android phone is untested.
+- Test results from the build day are in R2 under testers `60047558d84afb46` (old Access service token
+  `bd52d82806998e14f833c22f339c95d4.access`, revoked) and `44d56cbf87c619a0` (`delivered@resend.dev`); filter them out of
+  analysis by those `tester_id`s.
 - No dashboard yet; `/api/export` is the data feed.
