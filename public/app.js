@@ -164,6 +164,7 @@ async function upload(r) {
   const type = (r.mr.mimeType || r.chunks[0]?.type || "audio/webm").split(";")[0];
   const blob = new Blob(r.chunks, { type });
   if (Date.now() - r.t0 < 800) { st.textContent = "That was very short. Tap Record and read the sentence."; btn.disabled = false; return; }
+  document.getElementById("out").innerHTML = ""; // the previous take's result would read as this one's
   st.innerHTML = `<span class="spin"></span> Transcribing with Hebrish and Whisper… this can take up to 30 seconds.`;
   try {
     const res = await api(`/api/take?sentence=${encodeURIComponent(r.sentence.id)}`, { method: "POST", headers: { "content-type": type }, body: blob });
