@@ -21,6 +21,7 @@ Cloudflare (Access + R2 bucket `hebrish-evals`), never in this repo.
 | `data/sentences.json` | 20 sentences, 4 sections (A drugs and doses, B tests and procedures, C documents, D clinics and staff), each with its target terms (`kind`: `brand` = `#b[..]`, `hebrew` = romanized Hebrew `#bh[..]`) |
 | `scripts/extract_sentences.py` | Rebuilds `data/sentences.json` from `Hebrish-Private-Plugin/.work/medical-test.typ` (private) |
 | `scripts/deploy_api.py` | Deploys git HEAD through the Vercel API (stopgap, see Deploys) |
+| `scripts/ui_check.py` | Headless Chrome check of the live UI with a fake microphone (see Verification) |
 | `test/score.test.mjs` | Scoring tests, plain `node test/score.test.mjs` (no dependencies) |
 
 ## Infrastructure (IDs as of 2026-12-08)
@@ -174,6 +175,30 @@ curl -s "${H[@]}" https://evals.hebrish.app/api/export | head -c 500
 
 The service token's takes are real results under its own `tid`; filter them out of analysis by
 `email == "bd52d82806998e14f833c22f339c95d4.access"`.
+
+## Verification, 2026-12-08 (deployment `dpl_34juwC46WBjYHmqkRdAg6mE8tHaR`, commit d8c853b)
+
+Confirmed against the live service:
+
+- `GET https://evals.hebrish.app/` and `/api/export` without credentials: **302** to
+  `https://residencejlm.cloudflareaccess.com/cdn-cgi/access/login/evals.hebrish.app?...`.
+- `GET https://hebrish-evals.vercel.app/api/me` (Access bypassed): **401** `{"error":"unauthenticated"}` from
+  `requireAccess()`; with a forged `cf-access-jwt-assertion`: **401** `invalid_access_token`. Per-deployment URLs
+  (`hebrish-evals-<hash>-danielrosehil.vercel.app`) answer "Protected by Vercel Authentication".
+- `/.well-known/acme-challenge/x`: 404 from Vercel (not an Access redirect), so certificate renewal can reach Vercel.
+- Service-token e2e: profile save, take `A4` as webm/opus (TTS clip of the sentence, Gemini TTS voice Charon) ->
+  Hebrish `Take Nurofen for 400 mg with food, and Dexamol if the fever goes above 38.5.` (Sabich v6.2, WER 7.1%, terms
+  2/2, ~2 s); Whisper large-v3 (fal) `Take Neurofin 400 mg with food and Dexamol ...` (WER 7.1%, terms 1/2, ~1.4 s).
+  Fragmented MP4/AAC (what iOS Safari's MediaRecorder produces) also transcribed by both. Consent on -> audio under
+  `consented/`; consent off again -> next take under `audio/`, `credit_as` cleared, `consent_log` has 3 entries.
+  `/api/results`, `/api/export` (admin) and unknown sentence (400) behave as documented.
+- Real browser path: headless Chrome with a fake microphone (`scripts/ui_check.py`) recorded A4 through MediaRecorder,
+  got 200 from `/api/take` and rendered both transcripts with hit/miss chips; My results rendered per section.
+- R2 lifecycle rule read back from both APIs (see Storage).
+
+Not verified: recording on a real iPhone (Safari) or Android phone; a human Access login with an email PIN; R2
+actually deleting a 7-day-old object (first test objects under `audio/` were written 2026-12-08 ~11:28 UTC and should be
+gone by about 2026-12-16).
 
 ## Open items
 
