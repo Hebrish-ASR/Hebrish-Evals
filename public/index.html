@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Hebrish Evals</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<header class="top">
+  <a class="brand" href="#test"><img src="/favicon.svg" alt="" width="28" height="28"> Hebrish <span>Evals</span></a>
+  <nav><a href="#test" data-nav="test">Test</a><a href="#results" data-nav="results">My results</a><a href="#profile" data-nav="profile">Profile</a></nav>
+</header>
+<main id="app"><p class="muted">Loading…</p></main>
+<template id="t-privacy">
+  <section class="card intro">
+    <h1>Help test Hebrish on medical code-switching</h1>
+    <p>You will read 20 short sentences aloud, in four sections. They mix English with Hebrew words and Israeli drug brand names, the way people talk about the doctor, the <i>kupa</i> and the pharmacy. Each recording is transcribed by Hebrish and by OpenAI Whisper, and you see both results straight away.</p>
+    <h2>Privacy</h2>
+    <ul>
+      <li>Record on your phone wherever is convenient. Recordings are used for internal testing and benchmarking.</li>
+      <li>All recordings are deleted automatically after 7 days.</li>
+      <li>They are not used for training unless you opt in to letting them be used for incremental training to improve the model. By default they are not, for privacy.</li>
+      <li>If you do opt in, tell us how you would like to be credited as a contributor to the project. It is much appreciated.</li>
+      <li>Please don't dictate real patient details; the sentences are made up.</li>
+    </ul>
+    <p class="muted small">What is kept: your profile and the text results (transcripts and scores), so the benchmark can be compared over time. Audio from opted-in recordings is kept for training; you can withdraw consent in your profile at any time, and recordings made after that are deleted after 7 days like everyone else's.</p>
+  </section>
+</template>
+<script src="/app.js" type="module"></script>
+</body></html>

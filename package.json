@@ -1,0 +1,8 @@
+{
+  "name": "hebrish-evals",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "test": "node test/score.test.mjs" },
+  "dependencies": { "aws4fetch": "1.0.20", "jose": "6.2.12" }
+}

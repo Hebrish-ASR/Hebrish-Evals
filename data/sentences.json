@@ -1,0 +1,321 @@
+{
+ "source": "medical-test.typ (Hebrish-Private-Plugin/.work), extracted 2026-12-08",
+ "sentences": [
+  {
+   "id": "A1",
+   "section": "A",
+   "section_title": "Drug brand names and doses",
+   "text": "I need to go and buy Acamol at the beit merkachat.",
+   "terms": [
+    {
+     "term": "Acamol",
+     "kind": "brand"
+    },
+    {
+     "term": "beit merkachat",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "section": "A",
+   "section_title": "Drug brand names and doses",
+   "text": "The doctor prescribed 500 mg of Augmentin, three times a day for seven days.",
+   "terms": [
+    {
+     "term": "Augmentin",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "section": "A",
+   "section_title": "Drug brand names and doses",
+   "text": "Take Optalgin 500 mg up to four times a day, as needed.",
+   "terms": [
+    {
+     "term": "Optalgin",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "section": "A",
+   "section_title": "Drug brand names and doses",
+   "text": "Take Nurofen 400 mg with food, and Dexamol if the fever goes above 38.5.",
+   "terms": [
+    {
+     "term": "Nurofen",
+     "kind": "brand"
+    },
+    {
+     "term": "Dexamol",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "A5",
+   "section": "A",
+   "section_title": "Drug brand names and doses",
+   "text": "Micropirin 75 mg once a day; stop it five days before the procedure.",
+   "terms": [
+    {
+     "term": "Micropirin",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "B1",
+   "section": "B",
+   "section_title": "Tests and procedures",
+   "text": "I have to do bdikot dam before my next tor.",
+   "terms": [
+    {
+     "term": "bdikot dam",
+     "kind": "hebrew"
+    },
+    {
+     "term": "tor",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "section": "B",
+   "section_title": "Tests and procedures",
+   "text": "We went to Terem last night; they gave him a zrika and said to follow up at the kupa.",
+   "terms": [
+    {
+     "term": "Terem",
+     "kind": "brand"
+    },
+    {
+     "term": "zrika",
+     "kind": "hebrew"
+    },
+    {
+     "term": "kupa",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "section": "B",
+   "section_title": "Tests and procedures",
+   "text": "Did you get your flu chisun yet? There are appointments this week.",
+   "terms": [
+    {
+     "term": "chisun",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "B4",
+   "section": "B",
+   "section_title": "Tests and procedures",
+   "text": "The tzilum is booked for Sunday; I need to fast from midnight.",
+   "terms": [
+    {
+     "term": "tzilum",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "B5",
+   "section": "B",
+   "section_title": "Tests and procedures",
+   "text": "Simvacor 20 mg at night, and repeat the bdikat dam in three months.",
+   "terms": [
+    {
+     "term": "Simvacor",
+     "kind": "brand"
+    },
+    {
+     "term": "bdikat dam",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "C1",
+   "section": "C",
+   "section_title": "Medical documents and paperwork",
+   "text": "I need a hafnaya from the kupa before I can see the mumche.",
+   "terms": [
+    {
+     "term": "hafnaya",
+     "kind": "hebrew"
+    },
+    {
+     "term": "kupa",
+     "kind": "hebrew"
+    },
+    {
+     "term": "mumche",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "section": "C",
+   "section_title": "Medical documents and paperwork",
+   "text": "Please renew my mirsham for Omepradex 20 mg.",
+   "terms": [
+    {
+     "term": "mirsham",
+     "kind": "hebrew"
+    },
+    {
+     "term": "Omepradex",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "section": "C",
+   "section_title": "Medical documents and paperwork",
+   "text": "The hospital needs a tofes 17 before they can book the tzilum.",
+   "terms": [
+    {
+     "term": "tofes 17",
+     "kind": "hebrew"
+    },
+    {
+     "term": "tzilum",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "section": "C",
+   "section_title": "Medical documents and paperwork",
+   "text": "The mirsham for Eltroxin 50 micrograms is ready at the beit merkachat.",
+   "terms": [
+    {
+     "term": "mirsham",
+     "kind": "hebrew"
+    },
+    {
+     "term": "Eltroxin",
+     "kind": "brand"
+    },
+    {
+     "term": "beit merkachat",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "section": "C",
+   "section_title": "Medical documents and paperwork",
+   "text": "Is it covered by the bituach mashlim, or do I pay privately?",
+   "terms": [
+    {
+     "term": "bituach mashlim",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "D1",
+   "section": "D",
+   "section_title": "Clinics, services and staff",
+   "text": "I booked a tor with the rofat mishpacha at Maccabi for Thursday morning.",
+   "terms": [
+    {
+     "term": "tor",
+     "kind": "hebrew"
+    },
+    {
+     "term": "rofat mishpacha",
+     "kind": "hebrew"
+    },
+    {
+     "term": "Maccabi",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "section": "D",
+   "section_title": "Clinics, services and staff",
+   "text": "The mazkira said the doctor can call me back after two.",
+   "terms": [
+    {
+     "term": "mazkira",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "D3",
+   "section": "D",
+   "section_title": "Clinics, services and staff",
+   "text": "The moked said to go to the chadar miyun if the pain gets worse.",
+   "terms": [
+    {
+     "term": "moked",
+     "kind": "hebrew"
+    },
+    {
+     "term": "chadar miyun",
+     "kind": "hebrew"
+    }
+   ]
+  },
+  {
+   "id": "D4",
+   "section": "D",
+   "section_title": "Clinics, services and staff",
+   "text": "My son needs Moxypen sirop, 250 mg per 5 ml; we got it at Super-Pharm.",
+   "terms": [
+    {
+     "term": "Moxypen",
+     "kind": "brand"
+    },
+    {
+     "term": "sirop",
+     "kind": "hebrew"
+    },
+    {
+     "term": "Super-Pharm",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "id": "D5",
+   "section": "D",
+   "section_title": "Clinics, services and staff",
+   "text": "Coldex for the cold and tipot for the nose; come back to Clalit if it does not improve.",
+   "terms": [
+    {
+     "term": "Coldex",
+     "kind": "brand"
+    },
+    {
+     "term": "tipot",
+     "kind": "hebrew"
+    },
+    {
+     "term": "Clalit",
+     "kind": "brand"
+    }
+   ]
+  }
+ ]
+}

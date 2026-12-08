@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "outputDirectory": "public",
+  "functions": {
+    "api/take.js": { "maxDuration": 120, "includeFiles": "data/**" },
+    "api/sentences.js": { "includeFiles": "data/**" },
+    "api/export.js": { "maxDuration": 60 },
+    "api/results.js": { "maxDuration": 30 }
+  },
+  "headers": [
+    { "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
+    { "source": "/((?!api/).*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}
