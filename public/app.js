@@ -8,11 +8,56 @@ const state = { me: null, sentences: [], takes: [], lastResult: {} };
 async function api(path, opts = {}) {
   const r = await fetch(path, { credentials: "same-origin", ...opts });
   const type = r.headers.get("content-type") || "";
-  // An expired Cloudflare Access session answers with a login page or a redirect, not JSON.
-  if (!type.includes("application/json")) throw new Error("Your sign-in has expired. Reload the page to sign in again.");
+  if (!type.includes("application/json")) throw new Error(`request failed (${r.status})`);
   const d = await r.json();
-  if (!r.ok) throw new Error(d.error || `request failed (${r.status})`);
+  if (!r.ok) {
+    const e = new Error(d.message || (r.status === 401 ? "Your session has ended. Reload the page to sign in again." : d.error || `request failed (${r.status})`));
+    e.status = r.status; e.code = d.error;
+    throw e;
+  }
   return d;
+}
+
+const NOT_APPROVED = "You must be on the approved list to use this interface. To ask for access, email feedback@hebrish.app.";
+
+/* ---------- sign-in (emailed 6-digit code) ---------- */
+function signInView(notice) {
+  document.querySelector("header nav").hidden = true;
+  $app.innerHTML = `<section class="card">
+    <h1>Sign in</h1>
+    <p><b>You must be on the approved list to use this interface.</b> To ask for access, email <a href="mailto:feedback@hebrish.app">feedback@hebrish.app</a>.</p>
+    ${notice ? err(notice) : ""}
+    <form id="sf">
+      <label for="email">Your email</label>
+      <input type="text" id="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+      <div id="codebox" hidden><label for="code">6-digit code from the email</label>
+        <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></div>
+      <div id="sfmsg"></div>
+      <div class="btns"><button class="btn" type="submit" id="sfbtn">Email me a code</button>
+        <button class="btn ghost" type="button" id="again" hidden>Send a new code</button></div>
+    </form></section>${document.getElementById("t-privacy").innerHTML}`;
+  const f = document.getElementById("sf"), msg = document.getElementById("sfmsg"), btn = document.getElementById("sfbtn");
+  let stage = "email";
+  const send = async () => {
+    msg.innerHTML = ""; btn.disabled = true;
+    try {
+      const d = await api("/api/auth/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email.value }) });
+      stage = "code"; f.email.readOnly = true;
+      document.getElementById("codebox").hidden = false; document.getElementById("again").hidden = false;
+      btn.textContent = "Sign in"; msg.innerHTML = `<p class="muted">${esc(d.message)}</p>`; f.code.focus();
+    } catch (x) { msg.innerHTML = err(x.code === "not_approved" ? NOT_APPROVED : x.message); }
+    btn.disabled = false;
+  };
+  document.getElementById("again").onclick = send;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (stage === "email") return send();
+    msg.innerHTML = ""; btn.disabled = true;
+    try {
+      await api("/api/auth/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email.value, code: f.code.value }) });
+      location.hash = ""; location.reload();
+    } catch (x) { msg.innerHTML = err(x.code === "not_approved" ? NOT_APPROVED : x.message); btn.disabled = false; }
+  };
 }
 
 function err(msg) { return `<div class="err">${esc(msg)}</div>`; }
@@ -220,7 +265,16 @@ async function route() {
 
 (async () => {
   try {
-    const [me, s, r] = await Promise.all([api("/api/me"), api("/api/sentences"), api("/api/results")]);
+    let me;
+    try { me = await api("/api/me"); } catch (x) {
+      if (x.status === 401) return signInView();
+      if (x.code === "not_approved") return signInView(NOT_APPROVED);
+      throw x;
+    }
+    document.getElementById("signout").onclick = async (e) => {
+      e.preventDefault(); await fetch("/api/auth/logout", { method: "POST" }); location.hash = ""; location.reload();
+    };
+    const [s, r] = await Promise.all([api("/api/sentences"), api("/api/results")]);
     Object.assign(state, { me, sentences: s.sentences, takes: r.takes });
     addEventListener("hashchange", route);
     route();

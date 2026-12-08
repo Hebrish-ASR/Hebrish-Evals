@@ -3,7 +3,7 @@
 // the result. Audio goes under consented/ only if the tester's profile has training consent at this moment;
 // otherwise under audio/, which the bucket's lifecycle rule deletes after 7 days.
 import { randomBytes } from "node:crypto";
-import { json, requireAccess } from "./_lib/auth.js";
+import { json, requireUser } from "./_lib/auth.js";
 import { presignGet, put, testerId } from "./_lib/r2.js";
 import { loadProfile } from "./_lib/profile.js";
 import { sentenceById } from "./_lib/sentences.js";
@@ -16,7 +16,7 @@ const EXT = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "a
 export const SCORING_VERSION = 1;
 
 export async function POST(request) {
-  const who = await requireAccess(request);
+  const who = await requireUser(request);
   if (who instanceof Response) return who;
   const sentence = sentenceById(new URL(request.url).searchParams.get("sentence") || "");
   if (!sentence) return json({ error: "unknown sentence" }, 400);
